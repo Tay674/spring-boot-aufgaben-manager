@@ -5,10 +5,13 @@ import com.example.demo.model.Prioritaet;
 import com.example.demo.dto.AufgabenRequest;
 import com.example.demo.service.AufgabenService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 import java.util.List;
 
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController()
 @RequestMapping("/aufgaben")
+@Tag(name = "Aufgaben", description = "Verwaltung und Suche von Aufgaben")
 public class AufgabenController {
 
 	private final AufgabenService aufgabenService;
@@ -32,24 +36,30 @@ public class AufgabenController {
 	public AufgabenController(AufgabenService aufgabenService) {
 		this.aufgabenService = aufgabenService;
 	}
-
+	
+	@Operation(summary = "Aufgaben suchen und filtern", description = "Liefert eine paginierte Liste der eigenen Aufgaben, optional gefiltert nach Titel, Status und Priorität.")
 	@GetMapping()
-	public Page<AufgabenResponse> getAufgaben(@RequestParam(required = false) String titel,@RequestParam(required = false) Boolean erledigt,@RequestParam(required = false) Prioritaet prioritaet,@PageableDefault(size = 10, sort = "id") Pageable pageable) {
+	public Page<AufgabenResponse> getAufgaben(@RequestParam(required = false) String titel,@RequestParam(required = false) Boolean erledigt,@RequestParam(required = false) Prioritaet prioritaet,@PageableDefault(size = 10, sort = "id") @ParameterObject Pageable pageable) {
 		
 		return aufgabenService.sucheAufgaben(titel, erledigt, prioritaet, pageable);
 	}
-
+	
+	
+	
+	@Operation(summary = "Neue Aufgabe erstellen", description = "Legt eine neue Aufgabe für den aktuell eingeloggten Benutzer an.")
 	@PostMapping()
 	public AufgabenResponse neueAufgabe(@Valid @RequestBody AufgabenRequest request){
 		return aufgabenService.neueAufgabe(request);
 	}
 
+	@Operation(summary = "Aufgabe aktualisieren", description = "Aktualisiert Titel, Status, Kategorie, Priorität und Fälligkeitsdatum einer bestehenden eigenen Aufgabe.")
 	@PutMapping("/{id}")
 	public ResponseEntity<AufgabenResponse> updateAufgabe(@PathVariable int id,@Valid @RequestBody AufgabenRequest geaenderteAufgabe) {
 		return aufgabenService.updateAufgabe(id, geaenderteAufgabe).map(aufgabe -> ResponseEntity.ok(aufgabe))
 				.orElse(ResponseEntity.notFound().build());
 	}
 
+	@Operation(summary = "Aufgabe löschen", description = "Löscht eine eigene Aufgabe unwiderruflich anhand ihrer ID.")
 	@DeleteMapping("/{id}")
 	public ResponseEntity<AufgabenResponse> deleteAufgabe(@PathVariable int id) {
 		if (aufgabenService.deleteAufgabe(id)) {

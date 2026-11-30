@@ -21,6 +21,7 @@ public class SecurityConfig {
 		.headers(headers -> headers.frameOptions(frame -> frame.disable()))
 		.authorizeHttpRequests(auth->auth
 				.requestMatchers("/register", "/register.html", "/h2-console/**").permitAll()
+				.requestMatchers("/swagger-ui/**","/v3/api-docs/**").permitAll()
 				.anyRequest().authenticated()
 		)
 		.formLogin(Customizer.withDefaults());
