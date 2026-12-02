@@ -16,7 +16,7 @@
         .container {
             background: white;
             width: 100%;
-            max-width: 760px;
+            max-width: 780px;
             padding: 30px;
             border-radius: 12px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
@@ -26,18 +26,49 @@
             text-align: center;
             color: #2c3e50;
         }
-        .input-group, .filter-bar {
+        .input-group, .filter-bar, .kategorie-bar {
             display: flex;
             flex-wrap: wrap;
             gap: 10px;
             margin-bottom: 12px;
         }
-        .filter-bar {
+        .filter-bar, .kategorie-bar {
             background-color: #f8f9fa;
             padding: 12px;
             border-radius: 8px;
             border: 1px solid #e9ecef;
-            margin-bottom: 20px;
+            margin-bottom: 16px;
+        }
+        .kategorie-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            width: 100%;
+            margin-top: 6px;
+        }
+        .kat-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background-color: #e8f4fd;
+            color: #2980b9;
+            font-size: 13px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 14px;
+        }
+        .kat-chip button {
+            background: none;
+            border: none;
+            color: #c0392b;
+            font-weight: bold;
+            padding: 0 2px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .kat-chip button:hover {
+            color: #922b21;
         }
         input[type="text"], input[type="date"], select {
             padding: 10px 12px;
@@ -68,6 +99,12 @@
             font-size: 14px;
         }
         .btn-add:hover { background-color: #2980b9; }
+        .btn-kat {
+            background-color: #16a085;
+            color: white;
+            font-size: 13px;
+        }
+        .btn-kat:hover { background-color: #138d75; }
         .btn-reset {
             background-color: #ecf0f1;
             color: #2c3e50;
@@ -221,6 +258,12 @@
         </div>
         <p id="fehlerMeldung"></p>
 
+        <div class="kategorie-bar">
+            <input type="text" id="neueKategorieName" placeholder="Neue Kategorie (z. B. Studium, Sport)...">
+            <button class="btn-kat" onclick="kategorieErstellen()">Kategorie anlegen</button>
+            <div class="kategorie-chips" id="kategorieChips"></div>
+        </div>
+
         <div class="filter-bar">
             <input type="text" id="sucheTitel" placeholder="Nach Titel suchen..." oninput="filterZuruecksetzenUndLaden()">
             <select id="filterStatus" onchange="filterZuruecksetzenUndLaden()">
@@ -255,63 +298,92 @@
             const kategorien = await antwort.json();
 
             const select = document.getElementById('kategorieAuswahl');
-			 select.innerHTML = '<option value="">Ohne Kategorie</option>';
-			 kategorien.forEach(kat => {
+            select.innerHTML = '<option value="">Ohne Kategorie</option>';
+
+            const chipsContainer = document.getElementById('kategorieChips');
+            chipsContainer.innerHTML = '';
+
+            kategorien.forEach(kat => {
                 const option = document.createElement('option');
                 option.value = kat.id;
                 option.textContent = kat.name;
                 select.appendChild(option);
-            });
-        }
 
-        function formatiereDatum(isoDatum) {
-            const [jahr, monat, tag] = isoDatum.split('-');
-            return tag + '.' + monat + '.' + jahr;
-        }
+                const chip = document.createElement('span');
+                chip.className = 'kat-chip';
+                chip.textContent = kat.name + ' ';
 
-        function filterZuruecksetzenUndLaden() {
-            aktuelleSeite = 0;
-            ladeAufgaben();
-        }
-
-        function alleFilterLeeren() {
-            document.getElementById('sucheTitel').value = '';
-            document.getElementById('filterStatus').value = '';
-            document.getElementById('filterPrioritaet').value = '';
-            filterZuruecksetzenUndLaden();
-        }
-
-        function seiteWechseln(richtung) {
-            aktuelleSeite += richtung;
-            ladeAufgaben();
-        }
-
-        async function ladeAufgaben() {
-            const params = new URLSearchParams();
-            params.append('page', aktuelleSeite);
-            params.append('size', seitenGroesse);
-
-            const suche = document.getElementById('sucheTitel').value.trim();
-            const status = document.getElementById('filterStatus').value;
-            const prio = document.getElementById('filterPrioritaet').value;
-
-            if (suche) params.append('titel', suche);
-            if (status !== '') params.append('erledigt', status);
-            if (prio) params.append('prioritaet', prio);
-
-            const antwort = await fetch('/aufgaben?' + params.toString());
-            const pageDaten = await antwort.json();
-
-            const liste = document.getElementById('aufgabenListe');
-            liste.innerHTML = '';
-
-            const heuteIso = new Date().toISOString().split('T');
-
-            pageDaten.content.forEach(aufgabe => {
-                const eintrag = document.createElement('li');
-
-                const infoDiv = document.createElement('div');
-                infoDiv.className = 'aufgabe-info';
+                const delBtn = document.createElement('button');
+                delBtn.textContent = '×';
+                delBtn.title = 'Kategorie löschen';
+				delBtn.onclick = () => kategorieLoeschen(kat.id);
+				chip.appendChild(delBtn);
+				chipsContainer.appendChild(chip);
+				});
+				}
+				async function kategorieErstellen() {
+				const input = document.getElementById('neueKategorieName');
+				const fehlerFeld = document.getElementById('fehlerMeldung');
+				fehlerFeld.textContent = '';
+				const antwort = await fetch('/kategorien', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ name: input.value })
+				});
+				if (antwort.ok) {
+				input.value = '';
+				ladeKategorien();
+				} else {
+				const fehlerDaten = await antwort.json();
+				fehlerFeld.textContent = fehlerDaten.name || fehlerDaten.fehler || 'Kategorie konnte nicht erstellt werden';
+				}
+				}
+				async function kategorieLoeschen(id) {
+				const antwort = await fetch('/kategorien/' + id, {
+				method: 'DELETE'
+				});
+				if (antwort.ok) {
+				ladeKategorien();
+				ladeAufgaben();
+				}
+				}
+				function formatiereDatum(isoDatum) {
+				const [jahr, monat, tag] = isoDatum.split('-');
+				return tag + '.' + monat + '.' + jahr;
+				}
+				function filterZuruecksetzenUndLaden() {
+				aktuelleSeite = 0;
+				ladeAufgaben();
+				}
+				function alleFilterLeeren() {
+				document.getElementById('sucheTitel').value = '';
+				document.getElementById('filterStatus').value = '';
+				document.getElementById('filterPrioritaet').value = '';
+				filterZuruecksetzenUndLaden();
+				}
+				function seiteWechseln(richtung) {
+				aktuelleSeite += richtung;
+				ladeAufgaben();
+				}
+				async function ladeAufgaben() {
+				const params = new URLSearchParams();
+				params.append('page', aktuelleSeite);
+				params.append('size', seitenGroesse);
+				const suche = document.getElementById('sucheTitel').value.trim();
+				const status = document.getElementById('filterStatus').value;
+				const prio = document.getElementById('filterPrioritaet').value;
+				if (suche) params.append('titel', suche);
+				if (status !== '') params.append('erledigt', status);
+				if (prio) params.append('prioritaet', prio);
+				const antwort = await fetch('/aufgaben?' + params.toString());
+				const pageDaten = await antwort.json();
+				const liste = document.getElementById('aufgabenListe');
+				liste.innerHTML = '';
+				const heuteIso = new Date().toISOString().split('T')[0];
+				pageDaten.content.forEach(aufgabe => {
+				const eintrag = document.createElement('li');
+				const infoDiv = document.createElement('div');
+				infoDiv.className = 'aufgabe-info';
 				const textSpan = document.createElement('span');
 				textSpan.textContent = aufgabe.titel;
 				textSpan.className = 'aufgabe-text' + (aufgabe.erledigt ? ' erledigt' : '');
@@ -351,15 +423,12 @@
 				eintrag.appendChild(btnGruppe);
 				liste.appendChild(eintrag);
 				});
-				const gesamtSeiten = Math.max(pageDaten.totalPages, 1);
-				    const meta = pageDaten.page;
-				    const gesamtSeiten = Math.max(meta.totalPages, 1);
-				    document.getElementById('seitenInfo').textContent =
-				        'Seite ' + (meta.number + 1) + ' von ' + gesamtSeiten + ' (' + meta.totalElements + ' Aufgaben)';
-				    document.getElementById('btnZurueck').disabled = meta.number === 0;
-				    document.getElementById('btnWeiter').disabled = (meta.number + 1) >= meta.totalPages;
-				}
-
+				const meta = pageDaten.page;
+				const gesamtSeiten = Math.max(meta.totalPages, 1);
+				document.getElementById('seitenInfo').textContent =
+				'Seite ' + (meta.number + 1) + ' von ' + gesamtSeiten + ' (' + meta.totalElements + ' Aufgaben)';
+				document.getElementById('btnZurueck').disabled = meta.number === 0;
+				document.getElementById('btnWeiter').disabled = (meta.number + 1) >= meta.totalPages;
 				}
 				async function aufgabeErstellen() {
 				const titelFeld = document.getElementById('neuerTitel');
@@ -391,32 +460,34 @@
 				fehlerFeld.textContent = fehlerDaten.titel || fehlerDaten.faelligAm || fehlerDaten.fehler || 'Fehler beim Speichern';
 				}
 				}
-				async function statusUmschalten(aufgabe) {
-				const antwort = await fetch('/aufgaben/' + aufgabe.id, {
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-				titel: aufgabe.titel,
-				erledigt: !aufgabe.erledigt,
-				kategorieId: aufgabe.kategorieId,
-				prioritaet: aufgabe.prioritaet,
-				faelligAm: aufgabe.faelligAm
-				})
-				});
-				if (antwort.ok) {
-				ladeAufgaben();
-				}
-				}
-				async function aufgabeLoeschen(id) {
-				const antwort = await fetch('/aufgaben/' + id, {
-				method: 'DELETE'
-				});
-				if (antwort.ok) {
-				ladeAufgaben();
-				}
-				}
-				ladeKategorien();
-				ladeAufgaben();
+				 async function statusUmschalten(aufgabe) {
+				            const antwort = await fetch('/aufgaben/' + aufgabe.id, {
+				                method: 'PUT',
+				                headers: { 'Content-Type': 'application/json' },
+				                body: JSON.stringify({
+				                    titel: aufgabe.titel,
+				                    erledigt: !aufgabe.erledigt,
+				                    kategorieId: aufgabe.kategorieId,
+				                    prioritaet: aufgabe.prioritaet,
+				                    faelligAm: aufgabe.faelligAm
+				                })
+				            });
+
+				            if (antwort.ok) {
+				                ladeAufgaben();
+				            }
+				        }
+
+				        async function aufgabeLoeschen(id) {
+				            const antwort = await fetch('/aufgaben/' + id, {
+				                method: 'DELETE'
+				            });
+
+				            if (antwort.ok) {
+				                ladeAufgaben();
+				            }
+				        }
+
 				        ladeKategorien();
 				        ladeAufgaben();
 				    </script>

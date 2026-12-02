@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.example.demo.model.Aufgabe;
 import com.example.demo.model.Benutzer;
+import com.example.demo.model.Kategorie;
 import com.example.demo.model.Prioritaet;
 
 public interface AufgabenRepository extends JpaRepository<Aufgabe, Integer>{
@@ -25,6 +26,8 @@ public interface AufgabenRepository extends JpaRepository<Aufgabe, Integer>{
 	List<Aufgabe> findByFaelligAmBeforeAndErledigtFalse(LocalDate datum);
 	
 	Optional<Aufgabe> findByIdAndBenutzer(int id, Benutzer aktuellerBenutzer);
+	
+	List<Aufgabe> findByKategorie(Kategorie kategorie);
 	
 	@Query("""
 		    SELECT a FROM Aufgabe a
