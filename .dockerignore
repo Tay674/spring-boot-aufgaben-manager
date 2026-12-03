@@ -1,0 +1,9 @@
+.git
+.github
+.gitignore
+.settings
+.classpath
+.project
+target
+data
+docker-data

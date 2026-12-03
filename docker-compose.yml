@@ -1,0 +1,9 @@
+services:
+  aufgaben-app:
+    build: .
+    container_name: spring-boot-aufgaben-manager
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./docker-data:/app/data
+    restart: unless-stopped
