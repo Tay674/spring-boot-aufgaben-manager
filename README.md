@@ -15,7 +15,7 @@ Eine moderne, mehrbenutzerfähige Fullstack-Webanwendung zur Verwaltung persönl
 * **Prioritäten & Fälligkeitsdaten:** Aufgaben lassen sich nach Priorität (`NIEDRIG`, `MITTEL`, `HOCH`) einstufen und mit einem Fälligkeitsdatum (`LocalDate`) versehen – inklusive Validierung gegen vergangene Daten und optischer Warnung bei überfälligen Aufgaben.
 * **Dynamische Suche & Pagination:** Kombinierte Filterung nach Titel (Case-Insensitive), Status (`erledigt`) und Priorität sowie serverseitige Blätterfunktion (`Pageable` / `VIA_DTO`).
 * **Interaktive API-Dokumentation:** Vollständige OpenAPI-3-Spezifikation über **Swagger UI**.
-* **Qualitätssicherung & CI:** 17 automatisierte Tests über Service-, Web- (`@WebMvcTest`) und Datenbank-Ebene (`@DataJpaTest`) sowie automatisierte **GitHub Actions CI-Pipeline**.
+* **Qualitätssicherung & CI:** 20 automatisierte Tests über Service-, Web- (`@WebMvcTest`) und Datenbank-Ebene (`@DataJpaTest`) sowie automatisierte **GitHub Actions CI-Pipeline**.
 
 ---
 
@@ -25,7 +25,7 @@ Eine moderne, mehrbenutzerfähige Fullstack-Webanwendung zur Verwaltung persönl
 | :--- | :--- |
 | **Backend** | Java 21, Spring Boot 4.1.2, Spring Web MVC, Spring Data JPA, Bean Validation |
 | **Sicherheit** | Spring Security (Form-Login, BCryptPasswordEncoder, Custom UserDetailsService) |
-| **Datenbank** | H2 Database (dateibasierte Persistenz im Betrieb, In-Memory-Isolation in Tests) |
+| **Datenbank** | PostgreSQL 16 (via Docker Compose) & H2 Database (lokale Entwicklung & Tests) |
 | **Frontend** | HTML5, CSS3, Vanilla JavaScript (Fetch API) |
 | **Dokumentation** | Springdoc OpenAPI / Swagger UI |
 | **Testing & CI** | JUnit 5, Mockito, MockMvc, GitHub Actions |
@@ -56,11 +56,20 @@ com.example.demo
 * **Git**
 
 ### Projekt starten
+
+**Variante A: Lokal mit Maven (H2-Datenbank)**
 ```bash
 git clone https://github.com
 cd spring-boot-aufgaben-manager
 ./mvnw spring-boot:run
 ```
+*(Unter Windows alternativ `mvnw.cmd spring-boot:run` oder direkt über `Projekt1Application.java` in Eclipse starten).*
+
+**Variante B: Produktiv-Setup mit Docker & PostgreSQL**
+```bash
+docker compose up --build
+```
+
 *(Unter Windows alternativ `mvnw.cmd spring-boot:run` oder direkt über `Projekt1Application.java` in Eclipse starten).*
 
 ### Wichtige URLs nach dem Start
