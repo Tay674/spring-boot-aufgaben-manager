@@ -20,11 +20,15 @@ public class SecurityConfig {
 		.csrf(csrf -> csrf.disable())
 		.headers(headers -> headers.frameOptions(frame -> frame.disable()))
 		.authorizeHttpRequests(auth->auth
-				.requestMatchers("/register", "/register.html", "/h2-console/**").permitAll()
-				.requestMatchers("/swagger-ui/**","/v3/api-docs/**").permitAll()
+				.requestMatchers("/register", "/register.html", "/login.html", "/h2-console/**", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
 				.anyRequest().authenticated()
 		)
-		.formLogin(Customizer.withDefaults());
+		.formLogin(form -> form
+			    .loginPage("/login.html")
+			    .loginProcessingUrl("/login")
+			    .defaultSuccessUrl("/index.html", true)
+			    .permitAll()
+			);
 		
 		return http.build();
 
